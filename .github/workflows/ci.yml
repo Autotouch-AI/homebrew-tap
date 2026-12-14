@@ -23,7 +23,6 @@ jobs:
           rm -rf "$TAP_DIR"
           ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
           brew trust autotouch-ai/tap || true
-          brew list --versions | grep -i python || true
 
       - name: Style check formula
         run: brew style autotouch-ai/tap/autotouch
@@ -32,7 +31,11 @@ jobs:
         run: brew audit --strict --online autotouch-ai/tap/autotouch
 
       - name: Install formula from source
-        run: brew install --build-from-source --verbose autotouch-ai/tap/autotouch
+        run: |
+          # Verify preinstalled python@3.13 on macos-15-intel so we do not recompile
+          # C dependencies (openssl@3, sqlite, python@3.13) from source on x86_64.
+          test -x "$(brew --prefix python@3.13)/bin/python3.13"
+          brew install --build-from-source --ignore-dependencies --verbose autotouch-ai/tap/autotouch
 
       - name: Run formula test
         run: brew test --verbose autotouch-ai/tap/autotouch
