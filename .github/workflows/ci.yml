@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  homebrew:
+    runs-on: macos-15
+    steps:
+      - name: Checkout tap
+        uses: actions/checkout@v4
+
+      - name: Link local tap into Homebrew
+        run: |
+          TAP_DIR="$(brew --repository)/Library/Taps/autotouch-ai/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          rm -rf "$TAP_DIR"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+          brew trust autotouch-ai/tap || true
+
+      - name: Style check formula
+        run: brew style autotouch-ai/tap/autotouch
+
+      - name: Audit formula
+        run: brew audit --strict --online autotouch-ai/tap/autotouch
+
+      - name: Install formula from source
+        run: brew install --build-from-source --verbose autotouch-ai/tap/autotouch
+
+      - name: Run formula test
+        run: brew test --verbose autotouch-ai/tap/autotouch
+
+      - name: Smoke test CLI
+        run: |
+          autotouch --help | head -n 20
+          smart-table --help | head -n 20
