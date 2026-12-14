@@ -6,7 +6,8 @@ on:
   pull_request:
 
 jobs:
-  homebrew:
+  macos:
+    name: macOS 15 (Homebrew)
     runs-on: macos-15-intel
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -32,10 +33,46 @@ jobs:
 
       - name: Install formula from source
         run: |
-          # Verify preinstalled python@3.13 on macos-15-intel so we do not recompile
-          # C dependencies (openssl@3, sqlite, python@3.13) from source on x86_64.
-          test -x "$(brew --prefix python@3.13)/bin/python3.13"
-          brew install --build-from-source --ignore-dependencies --verbose autotouch-ai/tap/autotouch
+          PY_BIN="$(brew --prefix python@3.13)/bin"
+          test -x "$PY_BIN/python3.13"
+          PATH="$PY_BIN:$PATH" brew install --build-from-source --ignore-dependencies --env=std --verbose autotouch-ai/tap/autotouch
+
+      - name: Run formula test
+        run: brew test --verbose autotouch-ai/tap/autotouch
+
+      - name: Smoke test CLI
+        run: |
+          autotouch --help | head -n 20
+          smart-table --help | head -n 20
+
+  linux:
+    name: Linux (Homebrew)
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/homebrew/brew:latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+    steps:
+      - name: Checkout tap
+        uses: actions/checkout@v4
+
+      - name: Link local tap into Homebrew
+        run: |
+          TAP_DIR="$(brew --repository)/Library/Taps/autotouch-ai/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          rm -rf "$TAP_DIR"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+          brew trust autotouch-ai/tap || true
+
+      - name: Style check formula
+        run: brew style autotouch-ai/tap/autotouch
+
+      - name: Audit formula
+        run: brew audit --strict --online autotouch-ai/tap/autotouch
+
+      - name: Install formula from source
+        run: brew install --build-from-source --verbose autotouch-ai/tap/autotouch
 
       - name: Run formula test
         run: brew test --verbose autotouch-ai/tap/autotouch
