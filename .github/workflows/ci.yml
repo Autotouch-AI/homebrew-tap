@@ -7,7 +7,7 @@ on:
 
 jobs:
   homebrew:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout tap
         uses: actions/checkout@v4
