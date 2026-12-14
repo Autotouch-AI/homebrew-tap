@@ -8,6 +8,10 @@ on:
 jobs:
   homebrew:
     runs-on: macos-15-intel
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_UPGRADE: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
     steps:
       - name: Checkout tap
         uses: actions/checkout@v4
@@ -19,6 +23,7 @@ jobs:
           rm -rf "$TAP_DIR"
           ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
           brew trust autotouch-ai/tap || true
+          brew list --versions | grep -i python || true
 
       - name: Style check formula
         run: brew style autotouch-ai/tap/autotouch
